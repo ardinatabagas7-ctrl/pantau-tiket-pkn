@@ -3,7 +3,7 @@ name: Watch Nonstop PKN-CGK
 on:
   schedule:
     # Jalan otomatis setiap 15 menit (UTC) meski laptop mati total
-    - cron: "*/15 * * * *"
+    - cron: "4-59/7 * * * *"
   workflow_dispatch:
 
 jobs:
