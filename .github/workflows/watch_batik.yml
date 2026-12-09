@@ -1,0 +1,57 @@
+name: Watch Nonstop PKN-CGK
+
+on:
+  schedule:
+    # Jalan otomatis setiap 15 menit (UTC) meski laptop mati total
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check-price:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore previous price state
+        uses: actions/cache/restore@v4
+        with:
+          path: nonstop_watch_state.json
+          key: nonstop-state-${{ github.run_id }}
+          restore-keys: |
+            nonstop-state-
+
+      - name: Check nonstop Fri & Sat prices and notify phone
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          WA_PHONE: ${{ secrets.WA_PHONE }}
+          WA_APIKEY: ${{ secrets.WA_APIKEY }}
+        run: |
+          EXTRA_FLAG=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            EXTRA_FLAG="--test-notify"
+          fi
+          python watch_nonstop.py --dates 2026-12-11 2026-12-12 --buy-target 1300000 --danger-threshold 1450000 --once $EXTRA_FLAG
+
+      - name: Save price state for next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: nonstop_watch_state.json
+          key: nonstop-state-${{ github.run_id }}
